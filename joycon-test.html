@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ujian Joy-Con - Santai Sports</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0a0f1d; --card:#121a30; --lime:#c6ff3d; --txt:#e8edf7; --mut:#8a96b3; --bad:#ff5d6c; --warn:#ffc83d; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.5 'Barlow',system-ui,sans-serif; }
+  .wrap { max-width:860px; margin:0 auto; padding:24px 16px 60px; }
+  h1 { font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:44px; margin:0; color:var(--lime); letter-spacing:1px; text-transform:uppercase; }
+  h2 { font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:24px; margin:0 0 8px; text-transform:uppercase; }
+  .card { background:var(--card); border-radius:14px; padding:18px; margin:16px 0; border:1px solid #1f2a48; }
+  ol { margin:0; padding-left:22px; } li { margin:6px 0; }
+  button { font:600 18px 'Barlow',sans-serif; background:var(--lime); color:#0a0f1d; border:0; border-radius:10px; padding:14px 24px; cursor:pointer; margin:4px 8px 4px 0; }
+  button.ghost { background:transparent; color:var(--lime); border:2px solid var(--lime); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .warn { border-color:var(--bad); color:#ffd0d5; }
+  .hide { display:none; }
+  #verdict { text-align:center; font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:40px; padding:26px 10px; border-radius:14px; background:#1a2340; color:var(--mut); text-transform:uppercase; }
+  #verdict.ok { background:var(--lime); color:#0a0f1d; } #verdict.btn { background:var(--warn); color:#0a0f1d; } #verdict.no { background:var(--bad); color:#fff; }
+  #status { color:var(--mut); min-height:24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .num { font:600 20px ui-monospace,Consolas,monospace; } .lbl { color:var(--mut); font-size:13px; text-transform:uppercase; }
+  canvas { width:100%; height:140px; background:#0a0f1d; border-radius:8px; display:block; }
+  textarea { width:100%; height:150px; background:#0a0f1d; color:var(--txt); border:1px solid #1f2a48; border-radius:8px; padding:8px; font:13px ui-monospace,Consolas,monospace; }
+  .big { font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:56px; color:var(--lime); line-height:1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Ujian Joy-Con</h1>
+  <div style="color:var(--mut)">Santai Sports - semak sama ada Joy-Con anda boleh jadi raket gerakan.</div>
+
+  <div id="nosupport" class="card warn hide">
+    <h2>Pelayar tidak menyokong</h2>
+    Halaman ini perlu dibuka dalam <b>Google Chrome</b> atau <b>Microsoft Edge</b> pada komputer (PC/laptop Windows). Telefon, Safari dan Firefox tidak menyokong sambungan Joy-Con.
+  </div>
+
+  <div class="card">
+    <h2>Langkah-langkah</h2>
+    <ol>
+      <li>Di Windows, buka <b>Settings &gt; Bluetooth &amp; devices &gt; Add device &gt; Bluetooth</b>.</li>
+      <li>Pada Joy-Con, tekan dan tahan <b>butang bulat kecil di tepi (butang sync)</b> sehingga lampu kecil berlari berkelip-kelip.</li>
+      <li>Pilih "Joy-Con (L)" atau "Joy-Con (R)" dalam senarai Windows sehingga tertulis "Connected".</li>
+      <li>Buka halaman ini dalam Chrome atau Edge pada PC, kemudian klik <b>Sambung Joy-Con</b> di bawah.</li>
+      <li>Pilih Joy-Con dalam kotak yang muncul, klik Connect, dan ayun Joy-Con seperti memegang raket (hujung kayu ke atas).</li>
+    </ol>
+    <p>
+      <button id="btnConnect">Sambung Joy-Con</button>
+      <button id="btnWide" class="ghost" title="Guna jika Joy-Con tiada dalam senarai biasa">Tak jumpa? Cari semua gamepad</button>
+      <button id="btnOff" class="ghost" disabled>Putus</button>
+    </p>
+    <div id="status">Belum disambung.</div>
+  </div>
+
+  <div id="verdict">Menunggu sambungan</div>
+
+  <div class="card">
+    <h2>Peranti</h2>
+    <div class="grid">
+      <div><div class="lbl">Nama</div><div class="num" id="dName">-</div></div>
+      <div><div class="lbl">Vendor / Product ID</div><div class="num" id="dIds">-</div></div>
+      <div><div class="lbl">Kadar sampel</div><div class="num" id="dRate">-</div></div>
+      <div><div class="lbl">Report ID</div><div class="num" id="dRep">-</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Data gerakan (langsung)</h2>
+    <div class="grid">
+      <div><div class="lbl">Pecutan x / y / z (m/s2)</div><div class="num" id="vAcc">-</div></div>
+      <div><div class="lbl">Putaran x / y / z (darjah/s)</div><div class="num" id="vGyr">-</div></div>
+    </div>
+    <p class="lbl">Halaju putaran (gyro)</p>
+    <canvas id="graph" width="800" height="140"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Ayunan dikesan</h2>
+    <div class="grid">
+      <div><div class="lbl">Bilangan</div><div class="big" id="sCount">0</div></div>
+      <div><div class="lbl">Kuasa terakhir (0-1)</div><div class="num" id="sPower">-</div></div>
+      <div><div class="lbl">Arah (-1 kiri, +1 kanan)</div><div class="num" id="sAim">-</div></div>
+      <div><div class="lbl">Sumber</div><div class="num" id="sSrc">-</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Laporan untuk dihantar</h2>
+    <p>Klik butang, kemudian tampal (Ctrl+V) dalam sembang.</p>
+    <button id="btnCopy">Salin laporan</button><span id="copied" style="color:var(--lime)"></span>
+    <textarea id="report" readonly></textarea>
+  </div>
+</div>
+
+<script src="js/swing.js"></script>
+<script src="js/joycon.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var J = window.SantaiJoyCon;
+  var count = 0, hist = [], lastSample = null;
+  if (!J || !J.supported) $('nosupport').classList.remove('hide');
+  if (!J || !J.supported) { $('btnConnect').disabled = true; $('btnWide').disabled = true; }
+
+  J.onStatus = function (t) { $('status').textContent = t; };
+  J.onSample = function (s) {
+    lastSample = s;
+    hist.push(Math.sqrt(s.gx * s.gx + s.gy * s.gy + s.gz * s.gz));
+    if (hist.length > 400) hist.shift();
+  };
+  window.addEventListener('santai-swing', function (e) {
+    count++;
+    $('sCount').textContent = count;
+    $('sPower').textContent = (+e.detail.power).toFixed(2);
+    $('sAim').textContent = (+e.detail.aim).toFixed(2);
+    $('sSrc').textContent = e.detail.source;
+    document.body.animate([{ background: '#1b2a0a' }, { background: '#0a0f1d' }], 250);
+  });
+
+  function connect(wide) {
+    J.connect({ wide: wide }).then(function (info) {
+      $('btnOff').disabled = false;
+      $('dName').textContent = info.name + ' (' + info.side + ')';
+    }).catch(function (err) { $('status').textContent = err.message; });
+  }
+  $('btnConnect').onclick = function () { connect(false); };
+  $('btnWide').onclick = function () { connect(true); };
+  $('btnOff').onclick = function () { J.disconnect(); $('btnOff').disabled = true; };
+
+  function hex(n) { return n == null ? '-' : '0x' + ('0000' + n.toString(16)).slice(-4); }
+  function draw() {
+    var c = $('graph'), g = c.getContext('2d'), w = c.width, h = c.height;
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#1f2a48'; g.beginPath();
+    [250, 500, 1000].forEach(function (v) { var y = h - Math.min(1, v / 1500) * h; g.moveTo(0, y); g.lineTo(w, y); });
+    g.stroke();
+    g.strokeStyle = '#c6ff3d'; g.lineWidth = 2; g.beginPath();
+    hist.forEach(function (v, i) {
+      var x = i / 400 * w, y = h - Math.min(1, v / 1500) * h;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    });
+    g.stroke();
+  }
+  function refresh() {
+    var i = J.getInfo();
+    $('dIds').textContent = hex(i.vendorId) + ' / ' + hex(i.productId);
+    $('dRate').textContent = i.sampleRate ? i.sampleRate.toFixed(0) + ' Hz' : '-';
+    $('dRep').textContent = Object.keys(i.reportIds).map(function (k) { return '0x' + Number(k).toString(16); }).join(', ') || '-';
+    if (lastSample) {
+      var s = lastSample;
+      $('vAcc').textContent = [s.ax, s.ay, s.az].map(function (v) { return v.toFixed(1); }).join(' / ');
+      $('vGyr').textContent = [s.gx, s.gy, s.gz].map(function (v) { return v.toFixed(0); }).join(' / ');
+    }
+    var v = $('verdict');
+    v.className = '';
+    if (!i.connected && J.verdict === 'tunggu') { v.textContent = 'Menunggu sambungan'; }
+    else if (J.verdict === 'berjaya') { v.textContent = 'BERJAYA — gerakan dikesan'; v.className = 'ok'; }
+    else if (J.verdict === 'butang') { v.textContent = 'Butang sahaja'; v.className = 'btn'; }
+    else if (J.verdict === 'tiada') { v.textContent = 'Tiada data'; v.className = 'no'; }
+    else { v.textContent = 'Sedang menyemak...'; }
+    $('report').value = J.getReport();
+    draw();
+  }
+  setInterval(refresh, 100);
+  refresh();
+
+  $('btnCopy').onclick = function () {
+    var text = J.getReport();
+    function done() { $('copied').textContent = ' Disalin!'; setTimeout(function () { $('copied').textContent = ''; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+    function fallback() { var t = $('report'); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} }
+  };
+})();
+</script>
+</body>
+</html>

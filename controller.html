@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Santai Sports - Raket Phone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1d; --panel: #121a2e; --line: #243050;
+    --lime: #c6ff3d; --cyan: #22d3ee; --text: #e8eefc; --muted: #8b97b8; --bad: #ff5d6c; --warn: #ffb020;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; width: 100%; overflow: hidden; position: fixed; inset: 0;
+    overscroll-behavior: none; touch-action: none;
+    background: var(--bg); color: var(--text);
+    font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  body {
+    background:
+      radial-gradient(120% 60% at 50% -10%, rgba(34,211,238,.16), transparent 60%),
+      radial-gradient(90% 50% at 50% 110%, rgba(198,255,61,.10), transparent 60%),
+      var(--bg);
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 6px; }
+  .logo { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: .06em; text-transform: uppercase; font-style: italic; }
+  .logo b { color: var(--lime); font-weight: 800; }
+  .pill { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgba(18,26,46,.8); font-size: 14px; font-weight: 600; color: var(--muted); max-width: 62%; }
+  .pill span#statusText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.ok { background: var(--lime); box-shadow: 0 0 10px var(--lime); }
+  .dot.warn { background: var(--warn); animation: blink 1s infinite; }
+  .dot.bad { background: var(--bad); }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 18px 18px; }
+  .screen { flex: 1; min-height: 0; display: none; flex-direction: column; }
+  .screen.on { display: flex; }
+
+  /* join screen */
+  #screenJoin { justify-content: center; gap: 16px; text-align: center; }
+  h1 { margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 44px; line-height: 1; text-transform: uppercase; }
+  h1 em { color: var(--lime); font-style: normal; }
+  .sub { color: var(--muted); font-size: 17px; line-height: 1.4; margin: 0 auto; max-width: 320px; }
+  label.lbl { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); font-size: 15px; }
+  #codeInput {
+    width: 100%; max-width: 320px; margin: 4px auto 0; display: block; text-align: center;
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 56px; letter-spacing: .28em; padding: 8px 0 8px .28em;
+    text-transform: uppercase; color: var(--lime); background: var(--panel); border: 2px solid var(--line); border-radius: 18px; outline: none;
+    -webkit-user-select: text; user-select: text; touch-action: manipulation;
+  }
+  #codeInput:focus { border-color: var(--cyan); }
+  .err { min-height: 22px; color: var(--bad); font-weight: 600; font-size: 16px; }
+  .big {
+    width: 100%; max-width: 340px; margin: 0 auto; border: 0; border-radius: 22px; cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 46px; letter-spacing: .1em; text-transform: uppercase;
+    padding: 18px 0; color: #0a0f1d; background: var(--lime); box-shadow: 0 10px 30px rgba(198,255,61,.28), inset 0 -5px 0 rgba(0,0,0,.18);
+    touch-action: manipulation;
+  }
+  .big:active { transform: translateY(2px); }
+  .big:disabled { opacity: .5; }
+
+  /* play screen */
+  #screenPlay { gap: 12px; }
+  .meterWrap { position: relative; text-align: center; padding: 10px 0 0; }
+  .meterNum { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 110px; line-height: 1; color: var(--text); transition: color .6s, transform .12s; }
+  .meterNum small { font-size: 36px; color: var(--muted); margin-left: 4px; }
+  .meterWrap.hit .meterNum { color: var(--lime); transform: scale(1.12); }
+  .bar { height: 34px; border-radius: 17px; background: var(--panel); border: 2px solid var(--line); overflow: hidden; position: relative; }
+  .bar i { position: absolute; inset: 0 auto 0 0; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--lime)); border-radius: 17px; transition: width 1.4s ease-out; }
+  .bar.hit i { transition: width .06s; box-shadow: 0 0 24px var(--lime); }
+  .flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 40%, rgba(198,255,61,.45), transparent 70%); opacity: 0; }
+  .flash.go { animation: flash .35s ease-out; }
+  @keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+  .aim { position: relative; height: 10px; border-radius: 5px; background: var(--panel); border: 1px solid var(--line); margin: 6px 6px 0; }
+  .aim::after { content: ''; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--line); }
+  .aim i { position: absolute; top: -5px; width: 20px; height: 20px; margin-left: -10px; left: 50%; border-radius: 50%; background: var(--cyan); transition: left .2s; }
+  .aimLbl { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin: 6px 6px 0; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  .how { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; font-size: 17px; line-height: 1.35; text-align: center; }
+  .how b { color: var(--lime); }
+  #stateLine { min-height: 24px; text-align: center; color: var(--cyan); font-weight: 600; font-size: 18px; }
+  #tapBtn { display: none; flex: 1; min-height: 140px; font-size: 80px; border-radius: 28px; background: var(--cyan); box-shadow: 0 10px 30px rgba(34,211,238,.28), inset 0 -6px 0 rgba(0,0,0,.2); max-width: none; }
+  #tapBtn.on { display: block; }
+  .spacer { flex: 1; }
+  .sens { display: flex; align-items: center; gap: 12px; }
+  .sens span { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-size: 15px; white-space: nowrap; }
+  .sens output { min-width: 40px; text-align: right; font-weight: 600; color: var(--lime); }
+  input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 8px; border-radius: 4px; background: var(--line); outline: none; touch-action: pan-x; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; border-radius: 50%; background: var(--lime); border: 3px solid #0a0f1d; box-shadow: 0 0 0 2px var(--lime); }
+  input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--lime); border: 3px solid #0a0f1d; }
+  .row { display: flex; gap: 10px; }
+  .ghost { flex: 1; padding: 12px 8px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: var(--text); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 16px; cursor: pointer; touch-action: manipulation; }
+  .ghost:active { background: var(--panel); }
+</style>
+</head>
+<body>
+<div class="flash" id="flash"></div>
+<header>
+  <div class="logo">Santai <b>Sports</b></div>
+  <div class="pill"><i class="dot" id="statusDot"></i><span id="statusText">Belum bersambung</span></div>
+</header>
+<main>
+  <section class="screen on" id="screenJoin">
+    <h1>Phone jadi <em>raket</em></h1>
+    <p class="sub">Masukkan kod yang ada pada skrin permainan, kemudian tekan MULA.</p>
+    <div>
+      <label class="lbl" for="codeInput">Kod</label>
+      <input id="codeInput" type="text" inputmode="text" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="•••••">
+    </div>
+    <div class="err" id="joinErr"></div>
+    <button class="big" id="startBtn" type="button">Mula</button>
+    <p class="sub" style="font-size:15px">Pegang phone macam raket, skrin menghadap kamu, hayun!</p>
+  </section>
+
+  <section class="screen" id="screenPlay">
+    <div class="meterWrap" id="meterWrap">
+      <div class="meterNum"><span id="powerNum">0</span><small>%</small></div>
+    </div>
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+    <div>
+      <div class="aim"><i id="aimDot"></i></div>
+      <div class="aimLbl"><span>Kiri</span><span>Kanan</span></div>
+    </div>
+    <div id="stateLine"></div>
+    <button class="big" id="tapBtn" type="button">TAP</button>
+    <div class="how" id="how">Pegang phone macam raket, <b>skrin menghadap kamu</b>, hayun!</div>
+    <div class="spacer" id="spacer"></div>
+    <div class="sens"><span>Sensitiviti</span><input type="range" id="sens" min="0.5" max="2" step="0.05" value="1" aria-label="Sensitiviti"><output id="sensOut">1.0x</output></div>
+    <div class="row">
+      <button class="ghost" id="tapToggle" type="button">Guna butang TAP</button>
+      <button class="ghost" id="leaveBtn" type="button">Putus</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="js/swing.js"></script>
+<script src="js/link.js"></script>
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  var el = {
+    join: $('screenJoin'), play: $('screenPlay'), code: $('codeInput'), err: $('joinErr'), start: $('startBtn'),
+    dot: $('statusDot'), status: $('statusText'), wrap: $('meterWrap'), num: $('powerNum'), bar: $('bar'),
+    fill: $('barFill'), aim: $('aimDot'), flash: $('flash'), stateLine: $('stateLine'), tap: $('tapBtn'),
+    how: $('how'), spacer: $('spacer'), sens: $('sens'), sensOut: $('sensOut'), tapToggle: $('tapToggle'), leave: $('leaveBtn')
+  };
+
+  var S = { link: null, det: null, isIOS: false, samples: 0, tapMode: false, wake: null, playing: false,
+            motionListening: false, checkTimer: null, hitTimer: null };
+
+  function setStatus(kind, text) {
+    el.dot.className = 'dot ' + (kind || '');
+    el.status.textContent = text;
+  }
+  function showScreen(name) {
+    el.join.classList.toggle('on', name === 'join');
+    el.play.classList.toggle('on', name === 'play');
+  }
+  function parseCode(s) {
+    return String(s || '').trim().toLowerCase().replace(/^#/, '').replace(/^santai-/, '').replace(/[^a-z0-9]/g, '');
+  }
+  function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
+
+  // ---- sensitivity
+  function loadSens() {
+    var v = 1;
+    try { v = parseFloat(localStorage.getItem('santaiSens')) || 1; } catch (e) { /* ignore */ }
+    if (v < 0.5 || v > 2) v = 1;
+    el.sens.value = String(v);
+    applySens(v);
+  }
+  function applySens(v) {
+    v = parseFloat(v) || 1;
+    el.sensOut.textContent = v.toFixed(1) + 'x';
+    if (S.det) S.det.setSensitivity(v);
+    try { localStorage.setItem('santaiSens', String(v)); } catch (e) { /* ignore */ }
+  }
+  el.sens.addEventListener('input', function () { applySens(el.sens.value); });
+
+  // ---- meter flash
+  function flash(power, aim) {
+    var pct = Math.round(Math.max(0, Math.min(1, power)) * 100);
+    el.num.textContent = String(pct);
+    el.bar.classList.add('hit'); el.wrap.classList.add('hit');
+    el.fill.style.width = pct + '%';
+    el.aim.style.left = (50 + Math.max(-1, Math.min(1, aim || 0)) * 46) + '%';
+    el.flash.classList.remove('go'); void el.flash.offsetWidth; el.flash.classList.add('go');
+    clearTimeout(S.hitTimer);
+    S.hitTimer = setTimeout(function () {
+      el.bar.classList.remove('hit'); el.wrap.classList.remove('hit');
+      el.fill.style.width = '0%';
+    }, 350);
+  }
+
+  // ---- sending
+  function send(msg) { return !!(S.link && S.link.send(msg)); }
+  function deviceName() {
+    var ua = (navigator.userAgent || '');
+    if (/iPhone|iPad|iPod/.test(ua)) return 'iPhone';
+    if (/Android/.test(ua)) return 'Android';
+    return 'Phone';
+  }
+  function sendHello() { send({ type: 'hello', device: 'phone', name: deviceName() }); }
+
+  function onSwing(sw) {
+    send({ type: 'swing', power: sw.power, aim: sw.aim, peak: sw.peak });
+    flash(sw.power, sw.aim);
+    vibrate(25);
+  }
+
+  // ---- motion
+  function requestMotion() {
+    try {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        S.isIOS = true;
+        return DeviceMotionEvent.requestPermission().then(function (r) { return r === 'granted'; }, function () { return false; });
+      }
+    } catch (e) { return Promise.resolve(false); }
+    return Promise.resolve(typeof window !== 'undefined' && ('DeviceMotionEvent' in window || 'ondevicemotion' in window));
+  }
+
+  function onMotion(e) {
+    var r = e && e.rotationRate;
+    if (!r || (r.alpha == null && r.beta == null && r.gamma == null)) return;
+    var a = e.accelerationIncludingGravity || {};
+    var k = S.isIOS ? -1 : 1;     // iOS reports gravity with the opposite sign to Android
+    S.samples++;
+    S.det.feed({
+      t: performance.now(),
+      ax: k * (a.x || 0), ay: k * (a.y || 0), az: k * (a.z || 0),
+      gx: r.beta || 0, gy: r.gamma || 0, gz: r.alpha || 0
+    });
+  }
+
+  function startMotion() {
+    if (S.motionListening) return;
+    S.motionListening = true;
+    window.addEventListener('devicemotion', onMotion);
+    clearTimeout(S.checkTimer);
+    S.checkTimer = setTimeout(function () {
+      if (S.samples === 0) setTapMode(true, 'Sensor gerakan tidak tersedia pada phone ini. Guna butang TAP.');
+    }, 2000);
+  }
+  function stopMotion() {
+    if (!S.motionListening) return;
+    S.motionListening = false;
+    window.removeEventListener('devicemotion', onMotion);
+    clearTimeout(S.checkTimer);
+  }
+
+  function setTapMode(on, why) {
+    S.tapMode = on;
+    el.tap.classList.toggle('on', on);
+    el.spacer.style.display = on ? 'none' : '';
+    el.tapToggle.textContent = on ? 'Guna gerakan' : 'Guna butang TAP';
+    if (why) el.how.textContent = why;
+    else el.how.innerHTML = on ? 'Tekan butang <b>TAP</b> untuk memukul.' : 'Pegang phone macam raket, <b>skrin menghadap kamu</b>, hayun!';
+  }
+
+  el.tap.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    send({ type: 'tap' });
+    flash(0.5, 0);
+    vibrate(20);
+  });
+  el.tapToggle.addEventListener('click', function () {
+    if (S.tapMode) {
+      if (S.samples > 0) setTapMode(false);
+      else el.how.textContent = 'Gerakan tidak tersedia. Terus guna butang TAP.';
+    } else setTapMode(true);
+  });
+
+  // ---- wake lock
+  function requestWake() {
+    try {
+      if (!navigator.wakeLock || !navigator.wakeLock.request) return;
+      navigator.wakeLock.request('screen').then(function (l) { S.wake = l; }, function () { /* ignore */ });
+    } catch (e) { /* ignore */ }
+  }
+  function releaseWake() {
+    try { if (S.wake) S.wake.release(); } catch (e) { /* ignore */ }
+    S.wake = null;
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && S.playing) requestWake();
+  });
+
+  // ---- messages from the game
+  function onGameMessage(msg) {
+    if (!msg) return;
+    if (msg.type === 'buzz') vibrate(Math.max(10, Math.min(500, +msg.ms || 50)));
+    else if (msg.type === 'state') el.stateLine.textContent = String(msg.text || '').slice(0, 80);
+  }
+
+  // ---- flow
+  function backToJoin(errText) {
+    S.playing = false;
+    stopMotion(); releaseWake();
+    if (S.link) { try { S.link.close(); } catch (e) { /* ignore */ } S.link = null; }
+    showScreen('join');
+    setStatus('', 'Belum bersambung');
+    el.err.textContent = errText || '';
+    el.start.disabled = false;
+  }
+
+  function start() {
+    var code = parseCode(el.code.value);
+    if (code.length !== 5) { el.err.textContent = 'Masukkan kod 5 aksara yang tertera pada skrin permainan.'; return; }
+    el.err.textContent = '';
+    el.start.disabled = true;
+    setStatus('warn', 'Menyambung...');
+    // Must be requested synchronously inside the click for iOS Safari.
+    var motionP = requestMotion();
+    motionP.then(function (motionOk) {
+      return SantaiLink.join(code, {
+        onMessage: onGameMessage,
+        onReconnecting: function () { setStatus('warn', 'Terputus. Menyambung semula...'); },
+        onReconnect: function () { setStatus('ok', 'Bersambung'); sendHello(); },
+        onClose: function (info) { backToJoin((info && info.message) || 'Sambungan terputus.'); }
+      }).then(function (link) { return { link: link, motionOk: motionOk }; });
+    }).then(function (r) {
+      S.link = r.link;
+      S.det = SantaiSwing.createDetector({ onSwing: onSwing });
+      S.det.setSensitivity(el.sens.value);
+      S.samples = 0; S.playing = true;
+      showScreen('play');
+      setStatus('ok', 'Bersambung');
+      sendHello();
+      requestWake();
+      if (r.motionOk) { setTapMode(false); startMotion(); }
+      else setTapMode(true, S.isIOS
+        ? 'Kebenaran gerakan ditolak. Guna butang TAP, atau muat semula halaman dan pilih Benarkan.'
+        : 'Sensor gerakan tidak tersedia. Guna butang TAP.');
+    }).catch(function (err) {
+      backToJoin((err && err.message) || 'Gagal bersambung. Cuba lagi.');
+    });
+  }
+
+  el.start.addEventListener('click', start);
+  el.leave.addEventListener('click', function () { backToJoin(''); });
+  el.code.addEventListener('input', function () {
+    el.code.value = parseCode(el.code.value).slice(0, 5).toUpperCase();
+  });
+  el.code.addEventListener('keydown', function (e) { if (e.key === 'Enter') start(); });
+
+  // ---- prevent scroll / zoom
+  document.addEventListener('touchmove', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'INPUT' && t.type === 'range') return;
+    e.preventDefault();
+  }, { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
+    document.addEventListener(n, function (e) { e.preventDefault(); });
+  });
+
+  // ---- init: code from the URL hash
+  loadSens();
+  var fromHash = parseCode(location.hash);
+  if (fromHash.length === 5) el.code.value = fromHash.toUpperCase();
+  window.addEventListener('hashchange', function () {
+    var c = parseCode(location.hash);
+    if (c.length === 5 && !S.playing) el.code.value = c.toUpperCase();
+  });
+  window.__santaiController = S;   // debugging / tests
+})();
+</script>
+</body>
+</html>
