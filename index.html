@@ -35,7 +35,7 @@ html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;touch-action
 #score .pt.bump{animation:bump .45s ease}
 @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.5);color:var(--lime)}100%{transform:scale(1)}}
 
-#rally{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));font:italic 800 26px 'Barlow Condensed',sans-serif;color:var(--lime);text-shadow:0 0 14px rgba(198,255,61,.6),0 2px 0 #000;letter-spacing:1px}
+#rally{top:calc(max(12px,env(safe-area-inset-top)) + 40px);right:max(12px,env(safe-area-inset-right));font:italic 800 26px 'Barlow Condensed',sans-serif;color:var(--lime);text-shadow:0 0 14px rgba(198,255,61,.6),0 2px 0 #000;letter-spacing:1px}
 #speed{left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--lime);border-radius:8px;padding:6px 12px 5px;font:800 24px 'Barlow Condensed',sans-serif;letter-spacing:.5px;min-width:96px}
 #speed small{display:block;font:700 10px Barlow,sans-serif;letter-spacing:2px;color:var(--mut)}
 #speed.pop{animation:spop .35s ease}
@@ -53,6 +53,8 @@ html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;touch-action
 
 #swing{position:fixed;z-index:4;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:radial-gradient(circle at 35% 30%,#e2ff8a,#9be800 70%);color:#0a0f1d;font:800 20px 'Barlow Condensed',sans-serif;letter-spacing:2px;touch-action:none;box-shadow:0 0 26px rgba(198,255,61,.45),0 8px 22px rgba(0,0,0,.45)}
 #swing:active,#swing.down{transform:scale(.93)}
+#giveUp{position:fixed;z-index:4;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:999px;padding:7px 13px;font:700 13px Barlow,sans-serif;letter-spacing:1px;cursor:pointer}
+#giveUp:active{transform:scale(.95)}
 
 .overlay{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;overflow:auto;background:linear-gradient(180deg,rgba(6,10,22,.25),rgba(6,10,22,.75))}
 .card{max-width:420px;width:100%;background:rgba(12,18,36,.9);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.55);backdrop-filter:blur(10px)}
@@ -110,6 +112,7 @@ button.btn:active{transform:scale(.96)}
 <div id="msg" class="hud hide"></div>
 <div id="call" class="hud hide"><div class="who">PENGADIL</div><div class="what" id="callWhat"></div><div class="lj" id="callLj"></div></div>
 <button id="swing" class="hide">PUKUL</button>
+<button id="giveUp" class="hide" title="Menyerah (Esc)">&#127987; MENYERAH</button>
 
 <div id="menu" class="overlay">
   <div class="card">
@@ -153,7 +156,7 @@ button.btn:active{transform:scale(.96)}
       <b>Mudah:</b> pemain bergerak sendiri. Tekan skrin bila bulatan pada bulu tangkis jadi <b>hijau</b>. Tekan kiri/kanan skrin untuk halakan bola.<br>
       <b>Gerakan:</b> pemain bergerak sendiri, kamu ayun phone / Joy-Con sebagai raket.<br>
       <b>Manual:</b> gerak dengan tetikus / jari / anak panah, pukul dengan klik, PUKUL atau Space.<br>
-      Jaga <b>stamina</b>: lari dan smash memenatkan. Pengadil dan penjaga garisan buat keputusan. Capai <b>11 mata</b> untuk menang.
+      Jaga <b>stamina</b>: lari dan smash memenatkan. Pengadil dan penjaga garisan buat keputusan. Capai <b>11 mata</b> untuk menang (10–10 = <b>deuce</b>, perlu lebih 2 mata, maksimum 15). Servis <b>serong</b>: mata genap dari petak kanan, ganjil dari petak kiri. Esc atau butang <b>Menyerah</b> untuk berhenti.
     </div>
     <div class="soon">Mod 2 pemain (multiplayer): akan datang</div>
   </div>
@@ -166,6 +169,17 @@ button.btn:active{transform:scale(.96)}
     <div class="row" style="margin-top:12px">
       <button class="btn b2" id="again">Main lagi</button>
       <button class="btn b4" id="toMenu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="quit" class="overlay hide">
+  <div class="card">
+    <div class="brand" style="font-size:30px">MENYERAH?</div>
+    <div class="sub">Komputer akan menang perlawanan ini.</div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn b3" id="quitYes">Ya, menyerah</button>
+      <button class="btn b4" id="quitNo">Teruskan main</button>
     </div>
   </div>
 </div>
@@ -195,7 +209,8 @@ import * as THREE from 'three';
 /* ================= konfigurasi ================= */
 const G = 9.8;
 const HW = 3.05, HL = 6.7, NETH = 1.55;
-const WIN_SCORE = 11;
+const WIN_SCORE = 11, WIN_CAP = 15; // 11 mata, deuce pada 10-10 (perlu beza 2), maksimum 15
+const SSL = 1.98, SINGLE_W = 2.59; // garisan servis pendek & garisan tepi single
 const DIFF = {
   easy:   { sp: 4.2, miss: 0.16, err: 0.9, smashT: 0.9,  smash: 0.35, clearT: 1.2 },
   normal: { sp: 5.4, miss: 0.07, err: 0.55, smashT: 0.74, smash: 0.6, clearT: 1.08 },
@@ -211,7 +226,7 @@ const $ = id => document.getElementById(id);
 let clock = 0;
 
 /* ================= keadaan permainan ================= */
-const S = { state: 'menu', diff: 'normal', girl: false, score: { p: 0, a: 0 }, server: 'p', timer: 0, lastWinner: null, speed: 0, auto: false, motion: false, rally: 0, streak: 0, shake: 0, flash: 0 };
+const S = { state: 'menu', diff: 'normal', girl: false, score: { p: 0, a: 0 }, server: 'p', timer: 0, lastWinner: null, speed: 0, auto: false, motion: false, rally: 0, streak: 0, shake: 0, flash: 0, paused: false };
 try { S.auto = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { S.auto = false; }
 const pl = { power: null, x: 0, z: 5.2, vx: 0, vz: 0, swingT: 0, swingHit: false, cd: 0, walk: 0, run: 0, aim: null, st: 100, fallT: 0, fallDur: 1, fx: 0, fz: 0, jumpT: 0, plan: null, tripped: false, yaw: 0, lungeT: 0, lungeDur: 1, lx: 0, lz: 0 };
 const ai = { x: 0, z: -5.2, vx: 0, vz: 0, swingT: 0, willMiss: false, missSwung: false, walk: 0, run: 0, st: 100, fallT: 0, fallDur: 1, fx: 0, fz: 0, jumpT: 0, plan: null, chase: false, tripped: false, yaw: Math.PI, lungeT: 0, lungeDur: 1, lx: 0, lz: 0, power: false };
@@ -278,7 +293,8 @@ function showSpeed() {
 
 /* ================= aliran permainan ================= */
 function startMatch(diff) {
-  S.diff = diff; S.score.p = 0; S.score.a = 0; S.server = 'p'; S.lastWinner = null; S.streak = 0;
+  S.diff = diff; S.score.p = 0; S.score.a = 0; S.server = 'p'; S.lastWinner = null; S.streak = 0; S.paused = false;
+  $('giveUp').classList.remove('hide'); $('quit').classList.add('hide');
   $('menu').classList.add('hide'); $('over').classList.add('hide');
   ['score'].forEach(i => $(i).classList.remove('hide'));
   pl.st = 100; ai.st = 100; pl.fat = 0; ai.fat = 0; setChars();
@@ -289,13 +305,32 @@ function startMatch(diff) {
   umpireCall('Kosong sama, main!', '', '', 2.4);
   motionMatchStart();
 }
-const SERVE_P = { x: 0, z: 5.2 }, SERVE_A = { x: 0, z: -5.2 }, WALK_SP = 2.2, SETTLE = 1.1;
+const WALK_SP = 2.2, SETTLE = 1.1;
+// Servis serong: mata pemberi servis genap = petak kanan, ganjil = petak kiri. Penerima di petak bertentangan (serong).
+// Kanan pemain = +x, kanan komputer = -x (dia menghadap ke arah bertentangan).
+function rightCourt() { return S.score[S.server] % 2 === 0; }
+function servePos(who) {
+  const sx = (who === 'p' ? 1 : -1) * (rightCourt() ? 1 : -1);
+  return who === 'p' ? { x: sx * 0.75, z: 4.5 } : { x: sx * 0.75, z: -4.5 };
+}
+// adakah titik (x,z) dalam petak servis penerima (single)? garisan dikira masuk
+function inSvc(x, z, server, m) {
+  m = m || 0;
+  const rx = Math.sign(servePos(other(server)).x), zs = server === 'p' ? -1 : 1;
+  const ax = x * rx, az = z * zs;
+  return ax >= -m && ax <= SINGLE_W + m && az >= SSL - m && az <= HL + m;
+}
+function gameWinner() {
+  for (const w of ['p', 'a']) { const a = S.score[w], b = S.score[other(w)]; if (a >= WIN_CAP || (a >= WIN_SCORE && a - b >= 2)) return w; }
+  return null;
+}
+function gamePoint(w) { const a = S.score[w] + 1, b = S.score[other(w)]; return a >= WIN_CAP || (a >= WIN_SCORE && a - b >= 2); }
 // selepas mata: tunggu animasi habis (jatuh/langkah/raikan), kemudian jalan balik ke tempat servis
 function walkingBack(o) { return S.state === 'point' && o.fallT <= 0 && o.lungeT <= 0 && S.timer > SETTLE; }
 function holdStill(o) { return S.state === 'point' && !walkingBack(o); }
 function startRally(snap) {
   S.state = 'serve'; S.timer = 0; S.rally = 0; trail = [];
-  if (snap) { pl.x = 0; pl.z = 5.2; ai.x = 0; ai.z = -5.2; pl.vx = pl.vz = ai.vx = ai.vz = 0; }
+  if (snap) { const a = servePos('p'), b = servePos('a'); pl.x = a.x; pl.z = a.z; ai.x = b.x; ai.z = b.z; pl.vx = pl.vz = ai.vx = ai.vz = 0; }
   for (const o of [pl, ai]) { o.fallT = 0; o.jumpT = 0; o.lungeT = 0; o.plan = null; o.tripped = false; o.reacted = false; }
   ai.power = false;
   ai.chase = false;
@@ -328,11 +363,11 @@ function setShot(sx, sy, sz, tx, tz, T, who, kind) {
   const pr = predict();
   ai.jd = false; pl.reacted = false; ai.reacted = false;
   if (who === 'a') {
-    const ok = pr.lz > 0 && Math.abs(pr.lx) <= HW + 0.4 && pr.lz <= HL + 0.4;
+    const ok = kind === 'serve' ? inSvc(pr.lx, pr.lz, 'a', 0.12) : (pr.lz > 0 && Math.abs(pr.lx) <= HW + 0.4 && pr.lz <= HL + 0.4);
     pl.plan = ok ? { x: clamp(pr.ix - 0.25, -3, 3), z: clamp(pr.iz + 0.3, 0.9, 6.4) } : HOME_P;
     ai.plan = HOME_A; ai.chase = false;
   } else {
-    const ok = pr.lz < 0 && Math.abs(pr.lx) <= HW + 0.15 && pr.lz >= -HL - 0.15;
+    const ok = kind === 'serve' ? inSvc(pr.lx, pr.lz, 'p', 0.05) : (pr.lz < 0 && Math.abs(pr.lx) <= HW + 0.15 && pr.lz >= -HL - 0.15);
     ai.chase = ok;
     ai.plan = ok ? { x: clamp(pr.ix + 0.25, -3.1, 3.1), z: clamp(pr.iz - 0.3, -6.4, -0.9) } : HOME_A;
     pl.plan = HOME_P;
@@ -380,15 +415,19 @@ function beep(f, dur, type, vol) {
 /* ================= pukulan pemain ================= */
 function doSwing(aim, power) {
   pl.aim = (typeof aim === 'number') ? aim : null;
-  if (S.state !== 'serve' && S.state !== 'rally') return;
+  if (S.paused || (S.state !== 'serve' && S.state !== 'rally')) return;
   if (pl.swingT > 0 || pl.cd > 0 || pl.fallT > 0) return;
   pl.power = (typeof power === 'number' && S.motion) ? clamp(power, 0, 1) : null; // swing strength from motion input (null = tap/click)
   pl.swingT = SWING_TIME; pl.swingHit = false; pl.cd = SWING_TIME + 0.4;
   pl.st = Math.max(0, pl.st - 1.5);
   if (S.state === 'rally' && (pl.power === null || pl.power >= 0.85) && sh.live && sh.lastHit === 'a' && sh.vy < 0 && sh.y > 2.05 && pl.st >= 25 && Math.hypot(sh.x - (pl.x + 0.25), sh.y - 1.5, sh.z - (pl.z - 0.3)) < (S.auto ? 1.05 : 1.35) + 0.35) pl.jumpT = JUMP_TIME;
   if (S.state === 'serve' && S.server === 'p') {
-    const tx = rnd(-2.2, 2.2), tz = -rnd(2.4, 4.2);
-    setShot(pl.x - 0.25, 1.15, pl.z - 0.4, tx, tz, 1.0, 'p', 'serve');
+    const rx = Math.sign(servePos('a').x);
+    const longS = pl.power === null ? Math.random() < 0.7 : pl.power > 0.35; // ayun lembut = servis pendek
+    let tx = rx * rnd(0.5, 2.1);
+    if (S.motion && pl.power !== null && pl.aim !== null) tx = rx * 1.3 + pl.aim * 1.3 + rnd(-0.25, 0.25); // arah ayunan boleh buat servis salah
+    const tz = longS ? -rnd(5.3, 6.4) : -rnd(2.2, 3.0);
+    setShot(pl.x - 0.25, 1.15, pl.z - 0.4, tx, tz, longS ? 1.15 : 0.95, 'p', 'serve');
     ai.willMiss = Math.random() < DIFF[S.diff].miss * 0.6; ai.missSwung = false;
     pl.swingHit = true;
     motionBuzz(50);
@@ -440,16 +479,19 @@ function aiUpdate(dt) {
   if (ai.lungeT > 0) ai.lungeT -= dt;
   if (ai.fallT > 0) { fallMove(ai, dt); return; }
   if (ai.lungeT > 0 || holdStill(ai)) { const a = 1 - Math.exp(-dt * 12); ai.vx -= ai.vx * a; ai.vz -= ai.vz * a; stamina(ai, D.sp, dt); return; }
-  if (walkingBack(ai)) { steer(ai, SERVE_A.x, SERVE_A.z, WALK_SP, dt); stamina(ai, D.sp, dt); return; }
+  if (walkingBack(ai)) { const sp = servePos('a'); steer(ai, sp.x, sp.z, WALK_SP, dt); stamina(ai, D.sp, dt); return; }
   let t = HOME_A;
-  if (S.state === 'serve') t = { x: 0, z: -5.2 };
+  if (S.state === 'serve') t = servePos('a');
   else if (S.state === 'rally' && ai.plan) t = ai.plan;
   steer(ai, t.x, t.z, D.sp * stamFactor(ai), dt);
   ai.x = clamp(ai.x, -3.1, 3.1); ai.z = clamp(ai.z, -6.4, -0.9);
   stamina(ai, D.sp, dt);
 
   if (S.state === 'serve' && S.server === 'a' && S.timer > 1.4) {
-    setShot(ai.x + 0.25, 1.15, ai.z + 0.4, rnd(-2.2, 2.2), rnd(2.6, 4.2), 1.0, 'a', 'serve');
+    const rx = Math.sign(servePos('p').x), longS = Math.random() < 0.6;
+    let tx = rx * rnd(0.5, 2.1), tz = longS ? rnd(5.3, 6.4) : rnd(2.2, 3.0);
+    if (Math.random() < D.miss * 0.25) { if (Math.random() < 0.5) tz = rnd(1.3, 1.85); else tx = rx * rnd(2.75, 3.1); } // kadang-kadang servis salah
+    setShot(ai.x + 0.25, 1.15, ai.z + 0.4, tx, tz, longS ? 1.15 : 0.95, 'a', 'serve');
     ai.swingT = SWING_TIME;
     return;
   }
@@ -527,15 +569,16 @@ function aiHit() {
 /* ================= keputusan mata (pengadil & penjaga garisan) ================= */
 function landed() {
   sh.live = false; sh.y = 0;
-  const inb = Math.abs(sh.x) <= HW && Math.abs(sh.z) <= HL;
+  const isServe = sh.kind === 'serve';
+  const inb = isServe ? inSvc(sh.x, sh.z, sh.lastHit, 0) : (Math.abs(sh.x) <= HW && Math.abs(sh.z) <= HL);
   let winner, label;
-  if (sh.netFault) { winner = other(sh.lastHit); label = 'Kena jaring'; }
-  else if (!inb) { winner = other(sh.lastHit); label = 'Keluar'; }
+  if (sh.netFault) { winner = other(sh.lastHit); label = isServe ? 'Servis kena jaring' : 'Kena jaring'; }
+  else if (!inb) { winner = other(sh.lastHit); label = isServe ? 'Servis salah' : 'Keluar'; }
   else { winner = sh.z > 0 ? 'a' : 'p'; label = 'Masuk'; }
 
   // penjaga garisan yang paling dekat dengan garisan berkenaan
   let caller = null;
-  if (!sh.netFault) {
+  if (!sh.netFault && !(isServe && !inb)) {
     let best = inb ? 0.8 : 3.0;
     const sx = sh.x >= 0 ? 1 : -1, sz = sh.z >= 0 ? 1 : -1;
     for (const j of judges) {
@@ -565,7 +608,12 @@ function landed() {
     for (let i = 0; i < 60; i++) sparks.push({ x: rnd(-4, 4), y: rnd(3.5, 6), z: rnd(-3, 4), vx: rnd(-0.6, 0.6), vy: rnd(-0.5, 0.5), vz: rnd(-0.6, 0.6), life: rnd(1.6, 2.3), max: 2.3, col: CONF[i % CONF.length], rx: rnd(0, 6), ry: rnd(0, 6), conf: true });
     say(S.streak >= 3 ? 'ON FIRE ×' + S.streak : 'MATA!', 1.3, S.streak >= 3 ? 'hot' : 'lime');
   } else { S.streak = 0; }
-  const sc = S.score[winner] + ' – ' + S.score[other(winner)];
+  let sc = S.score[winner] + ' – ' + S.score[other(winner)];
+  if (!gameWinner()) {
+    const tie = S.score.p === S.score.a;
+    if (tie && S.score.p >= WIN_SCORE - 1) { sc += S.score.p >= WIN_CAP - 1 ? ' · MATA PENENTU' : ' · DEUCE'; say(S.score.p >= WIN_CAP - 1 ? 'MATA PENENTU' : 'DEUCE!', 1.2, 'hot'); }
+    else if (gamePoint(S.server)) sc += ' · MATA GAME';
+  }
   umpireCall(label + '. ' + sc + (changed ? ' · servis bertukar' : ''),
     caller ? 'Penjaga garisan: ' + (inb ? 'MASUK' : 'KELUAR') : '',
     caller ? (inb ? 'in' : 'out') : '', POINT_TIME);
@@ -573,13 +621,14 @@ function landed() {
   motionBuzz(0, (winner === 'p' ? 'Mata kamu! ' : 'Mata komputer. ') + S.score.p + ' - ' + S.score.a);
   beep(winner === 'p' ? 1040 : 330, 0.22, 'sine');
 }
-function endMatch() {
-  S.state = 'over'; $('swing').classList.add('hide'); setHint(null);
-  const win = S.score.p > S.score.a;
-  $('overTitle').innerHTML = win ? 'KAMU <span style="color:var(--lime)">MENANG!</span>' : 'KOMPUTER MENANG';
-  $('overSub').textContent = 'SKOR AKHIR  ' + S.score.p + ' – ' + S.score.a;
+function endMatch(gaveUp) {
+  S.state = 'over'; S.paused = false; $('swing').classList.add('hide'); $('giveUp').classList.add('hide'); $('quit').classList.add('hide'); setHint(null);
+  sh.live = false;
+  const win = !gaveUp && S.score.p > S.score.a;
+  $('overTitle').innerHTML = gaveUp ? 'KAMU <span style="color:#ff7a3d">MENYERAH</span>' : (win ? 'KAMU <span style="color:var(--lime)">MENANG!</span>' : 'KOMPUTER MENANG');
+  $('overSub').textContent = (gaveUp ? 'KOMPUTER MENANG · SKOR  ' : 'SKOR AKHIR  ') + S.score.p + ' – ' + S.score.a;
   $('over').classList.remove('hide');
-  motionBuzz(0, (win ? 'Kamu menang! ' : 'Komputer menang. ') + S.score.p + ' - ' + S.score.a);
+  motionBuzz(0, (gaveUp ? 'Kamu menyerah. ' : win ? 'Kamu menang! ' : 'Komputer menang. ') + S.score.p + ' - ' + S.score.a);
 }
 
 /* ================= kemas kini logik ================= */
@@ -607,10 +656,10 @@ function update(dt) {
   if (pl.lungeT > 0) pl.lungeT -= dt;
   if (pl.fallT > 0) fallMove(pl, dt);
   else if (pl.lungeT > 0 || holdStill(pl)) { const a = 1 - Math.exp(-dt * 12); pl.vx -= pl.vx * a; pl.vz -= pl.vz * a; stamina(pl, PS, dt); }
-  else if (walkingBack(pl)) { steer(pl, SERVE_P.x, SERVE_P.z, WALK_SP, dt); stamina(pl, PS, dt); }
+  else if (walkingBack(pl)) { const sp = servePos('p'); steer(pl, sp.x, sp.z, WALK_SP, dt); stamina(pl, PS, dt); }
   else {
     if (S.auto) {
-      target = S.state === 'serve' ? { x: 0, z: 5.2 } : (S.state === 'rally' && pl.plan ? pl.plan : HOME_P);
+      target = S.state === 'serve' ? servePos('p') : (S.state === 'rally' && pl.plan ? pl.plan : HOME_P);
     }
     const kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
     const kz = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
@@ -621,6 +670,11 @@ function update(dt) {
     const cx = clamp(pl.x, -3.0, 3.0), cz = clamp(pl.z, 0.9, 6.4);
     if (cx !== pl.x) pl.vx = 0; if (cz !== pl.z) pl.vz = 0;
     pl.x = cx; pl.z = cz;
+    if (S.state === 'serve') { // mesti berdiri dalam petak servis yang betul
+      const sg = Math.sign(servePos('p').x), nx = sg > 0 ? clamp(pl.x, 0.2, 2.4) : clamp(pl.x, -2.4, -0.2);
+      if (nx !== pl.x) { pl.x = nx; pl.vx = 0; }
+      if (pl.z < SSL + 0.3) { pl.z = SSL + 0.3; pl.vz = 0; }
+    }
     stamina(pl, PS, dt);
   }
   if (pl.swingT > 0) pl.swingT -= dt;
@@ -647,9 +701,10 @@ function update(dt) {
   refreshStam();
 
   if (S.state === 'point' && S.timer > POINT_TIME) {
-    if (S.score.p >= WIN_SCORE || S.score.a >= WIN_SCORE) endMatch();
+    if (gameWinner()) endMatch();
     else {
-      const back = Math.hypot(pl.x - SERVE_P.x, pl.z - SERVE_P.z) < 0.06 && Math.hypot(ai.x - SERVE_A.x, ai.z - SERVE_A.z) < 0.06 && pl.fallT <= 0 && ai.fallT <= 0;
+      const sp = servePos('p'), sa = servePos('a');
+      const back = Math.hypot(pl.x - sp.x, pl.z - sp.z) < 0.06 && Math.hypot(ai.x - sa.x, ai.z - sa.z) < 0.06 && pl.fallT <= 0 && ai.fallT <= 0;
       if (back || S.timer > POINT_TIME + 4) startRally(!back);
     }
   }
@@ -1337,9 +1392,12 @@ function setupJoyCon() {
 syncCtl();
 document.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => startMatch(b.dataset.diff)));
 $('again').addEventListener('click', () => startMatch(S.diff));
+$('giveUp').addEventListener('click', e => { e.stopPropagation(); if (!playing()) return; S.paused = true; $('quit').classList.remove('hide'); });
+$('quitNo').addEventListener('click', () => { S.paused = false; $('quit').classList.add('hide'); });
+$('quitYes').addEventListener('click', () => endMatch(true));
 $('toMenu').addEventListener('click', () => {
   $('over').classList.add('hide'); $('menu').classList.remove('hide'); S.state = 'menu';
-  ['score', 'speed', 'rally', 'call', 'msg', 'swing', 'motionHud'].forEach(i => $(i).classList.add('hide'));
+  ['score', 'speed', 'rally', 'call', 'msg', 'swing', 'motionHud', 'giveUp', 'quit'].forEach(i => $(i).classList.add('hide'));
 });
 
 /* ================= kawalan ================= */
@@ -1363,6 +1421,7 @@ sw.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => sw.addEventListener(n, () => sw.classList.remove('down')));
 window.addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === 'Escape' && playing()) { if (S.paused) $('quitNo').click(); else $('giveUp').click(); return; }
   if (k === ' ') { e.preventDefault(); doSwing(); return; }
   keys[k] = true;
 });
@@ -1373,7 +1432,7 @@ let last = 0;
 function frame(t) {
   const dt = Math.min(0.033, last ? (t - last) / 1000 : 0.016);
   last = t;
-  update(dt); sync(dt);
+  if (!S.paused) { update(dt); sync(dt); }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
